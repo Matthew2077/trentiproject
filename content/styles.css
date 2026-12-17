@@ -1,0 +1,260 @@
+/**
+ * Styles for the Accessibility Assistant panel only.
+ * Scoped under #baa-assistant-root to avoid affecting the host page.
+ */
+
+#baa-assistant-root {
+  all: initial;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  font-family: "Segoe UI", "Liberation Sans", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #1a1a1a;
+  box-sizing: border-box;
+}
+
+#baa-assistant-root *,
+#baa-assistant-root *::before,
+#baa-assistant-root *::after {
+  box-sizing: border-box;
+}
+
+#baa-assistant-root .baa-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#baa-assistant-root .baa-dialog {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(420px, 100vw);
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: #f7f7f5;
+  color: #1a1a1a;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#baa-assistant-root .baa-header {
+  padding: 1rem 1.25rem;
+  background: #0f3d2e;
+  color: #f5f5f0;
+  flex-shrink: 0;
+}
+
+#baa-assistant-root .baa-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+#baa-assistant-root .baa-header p {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.95;
+}
+
+#baa-assistant-root .baa-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #e8ebe6;
+  border-bottom: 1px solid #c5ccc0;
+  flex-shrink: 0;
+}
+
+#baa-assistant-root .baa-toolbar button {
+  font: inherit;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #0f3d2e;
+  background: #fff;
+  color: #0f3d2e;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+#baa-assistant-root .baa-toolbar button:hover,
+#baa-assistant-root .baa-toolbar button:focus {
+  background: #0f3d2e;
+  color: #fff;
+  outline: 2px solid #c4a35a;
+  outline-offset: 2px;
+}
+
+#baa-assistant-root .baa-body {
+  flex: 1;
+  overflow: auto;
+  padding: 1rem 1.25rem 2rem;
+}
+
+#baa-assistant-root .baa-intro {
+  margin: 0 0 1rem;
+}
+
+#baa-assistant-root .baa-toc {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #c5ccc0;
+}
+
+#baa-assistant-root .baa-toc h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+#baa-assistant-root .baa-toc ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+#baa-assistant-root .baa-toc a {
+  color: #0f3d2e;
+  text-decoration: underline;
+}
+
+#baa-assistant-root .baa-toc a:focus {
+  outline: 2px solid #c4a35a;
+  outline-offset: 2px;
+}
+
+#baa-assistant-root .baa-section {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: none;
+}
+
+#baa-assistant-root .baa-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid #0f3d2e;
+}
+
+#baa-assistant-root .baa-item {
+  margin: 0 0 0.75rem;
+  padding: 0.75rem;
+  background: #fff;
+  border: 1px solid #c5ccc0;
+  border-left: 4px solid #0f3d2e;
+}
+
+#baa-assistant-root .baa-item[data-certainty="inferred"] {
+  border-left-color: #8a6d3b;
+}
+
+#baa-assistant-root .baa-item h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+#baa-assistant-root .baa-meta {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+  color: #333;
+}
+
+#baa-assistant-root .baa-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.4rem;
+  margin-right: 0.35rem;
+  background: #e8ebe6;
+  border: 1px solid #a8b0a0;
+  color: #1a1a1a;
+}
+
+#baa-assistant-root .baa-badge.inferred {
+  background: #f5e6c8;
+  border-color: #8a6d3b;
+}
+
+#baa-assistant-root .baa-item-actions {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+#baa-assistant-root .baa-item-actions button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #0f3d2e;
+  background: #0f3d2e;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+#baa-assistant-root .baa-item-actions button.secondary {
+  background: #fff;
+  color: #0f3d2e;
+}
+
+#baa-assistant-root .baa-item-actions button:hover,
+#baa-assistant-root .baa-item-actions button:focus {
+  outline: 2px solid #c4a35a;
+  outline-offset: 2px;
+}
+
+#baa-assistant-root .baa-details {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  background: #f0f2ee;
+  border: 1px solid #c5ccc0;
+  font-size: 0.9rem;
+}
+
+#baa-assistant-root .baa-details[hidden] {
+  display: none;
+}
+
+#baa-assistant-root .baa-details dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+}
+
+#baa-assistant-root .baa-details dt {
+  font-weight: 700;
+}
+
+#baa-assistant-root .baa-details dd {
+  margin: 0;
+}
+
+#baa-assistant-root .baa-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#baa-assistant-root .baa-footer-hint {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  color: #444;
+}
+
+@media (max-width: 480px) {
+  #baa-assistant-root .baa-dialog {
+    width: 100vw;
+  }
+}

@@ -1,0 +1,126 @@
+/**
+ * Keyboard navigation helpers and jump-to-original-element.
+ */
+(function (global) {
+  const BAA = (global.BAA = global.BAA || {});
+
+  /**
+   * Move focus and viewport to the original page element.
+   * Temporarily adds tabindex=-1 when needed (tracked by enhance for rollback).
+   */
+  function jumpToElement(elementId, options = {}) {
+    const { hidePanel = true } = options;
+    const el = BAA.acquire.resolveElement(elementId);
+    if (!el) {
+      BAA.ui.announce("Elemento non più presente nella pagina.");
+      return false;
+    }
+
+    BAA.enhance.ensureFocusable(el);
+
+    if (hidePanel && BAA.ui.isMounted()) {
+      // Keep root in DOM but hide visually so screen reader lands on page content.
+      // Full close is handled by toggle; here we temporarily set aria-hidden and inert-like behavior.
+      const root = document.getElementById(BAA.ui.ROOT_ID);
+      if (root) {
+        root.style.display = "none";
+        root.setAttribute("aria-hidden", "true");
+      }
+    }
+
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      // some elements may still refuse focus
+    }
+
+    // Brief visual cue without permanent style changes on the site
+    const prevOutline = el.style.outline;
+    const prevOffset = el.style.outlineOffset;
+    el.style.outline = "3px solid #c4a35a";
+    el.style.outlineOffset = "2px";
+    setTimeout(() => {
+      el.style.outline = prevOutline;
+      el.style.outlineOffset = prevOffset;
+    }, 2000);
+
+    BAA.ui.announce(
+      `Focus spostato su: ${el.getAttribute("aria-label") || el.textContent?.trim()?.slice(0, 80) || el.tagName}. ` +
+        "Premi Ctrl+Shift+U per riaprire l'assistente."
+    );
+
+    return true;
+  }
+
+  /**
+   * Focus trap / arrow navigation within the assistant dialog.
+   */
+  function attachKeyboardNavigation(root) {
+    if (!root) return () => {};
+
+    function getFocusable() {
+      return Array.from(
+        root.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === root.querySelector(".baa-dialog"));
+    }
+
+    function onKeyDown(event) {
+      if (!root.isConnected) return;
+      if (root.style.display === "none") return;
+
+      const dialog = root.querySelector(".baa-dialog");
+      if (!dialog) return;
+
+      if (event.key === "Tab") {
+        const focusable = getFocusable();
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
+      // Arrow keys move between item articles
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const items = Array.from(root.querySelectorAll(".baa-item"));
+        if (!items.length) return;
+        const currentArticle = document.activeElement?.closest?.(".baa-item");
+        let index = currentArticle ? items.indexOf(currentArticle) : -1;
+        if (event.key === "ArrowDown") {
+          index = Math.min(items.length - 1, index + 1);
+        } else {
+          index = Math.max(0, index <= 0 ? 0 : index - 1);
+        }
+        event.preventDefault();
+        items[index].focus();
+      }
+    }
+
+    root.addEventListener("keydown", onKeyDown);
+    return () => root.removeEventListener("keydown", onKeyDown);
+  }
+
+  function showPanelAgain() {
+    const root = document.getElementById(BAA.ui.ROOT_ID);
+    if (!root) return false;
+    root.style.display = "";
+    root.removeAttribute("aria-hidden");
+    root.querySelector(".baa-dialog")?.focus();
+    return true;
+  }
+
+  BAA.navigation = {
+    jumpToElement,
+    attachKeyboardNavigation,
+    showPanelAgain,
+  };
+})(globalThis);

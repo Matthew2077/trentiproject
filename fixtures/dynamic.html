@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contenuti dinamici</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+    button { font: inherit; margin: 0.25rem 0.25rem 0.25rem 0; padding: 0.4rem 0.75rem; cursor: pointer; }
+    #list { border: 1px solid #ccc; padding: 0.75rem; min-height: 3rem; }
+    .toast { margin-top: 1rem; padding: 0.75rem; background: #f5e6c8; }
+    .panel { margin-top: 1rem; padding: 1rem; background: #f0f2ee; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pagina con aggiornamenti DOM</h1>
+  </header>
+
+  <main>
+    <p>Usa i pulsanti per mutare il DOM mentre l’assistente è attivo.</p>
+
+    <div>
+      <button type="button" id="add-item">Aggiungi elemento</button>
+      <button type="button" id="add-alert">Mostra messaggio errore</button>
+      <button type="button" id="toggle-panel">Apri/chiudi pannello</button>
+      <button type="button" id="update-text">Aggiorna testo</button>
+    </div>
+
+    <h2>Elenco dinamico</h2>
+    <ul id="list">
+      <li>Elemento iniziale</li>
+    </ul>
+
+    <div id="live" aria-live="polite"></div>
+
+    <div id="extra-panel" class="panel" hidden>
+      <h2>Pannello aggiuntivo</h2>
+      <label for="dyn-input">Campo apparso dinamicamente</label>
+      <input id="dyn-input" type="text" />
+      <button type="button">Azione nel pannello</button>
+    </div>
+
+    <p id="status-text">Stato: inattivo</p>
+  </main>
+
+  <script>
+    let n = 1;
+    document.getElementById("add-item").addEventListener("click", () => {
+      n += 1;
+      const li = document.createElement("li");
+      li.innerHTML = `Elemento ${n} – <a href="#item-${n}">Dettaglio ${n}</a>`;
+      document.getElementById("list").appendChild(li);
+    });
+
+    document.getElementById("add-alert").addEventListener("click", () => {
+      const live = document.getElementById("live");
+      live.innerHTML = '<div class="toast" role="alert">Operazione non riuscita: riprovare.</div>';
+    });
+
+    document.getElementById("toggle-panel").addEventListener("click", () => {
+      const panel = document.getElementById("extra-panel");
+      const btn = document.getElementById("toggle-panel");
+      if (panel.hasAttribute("hidden")) {
+        panel.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+      } else {
+        panel.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.getElementById("update-text").addEventListener("click", () => {
+      document.getElementById("status-text").textContent =
+        "Stato: aggiornato alle " + new Date().toLocaleTimeString();
+    });
+  </script>
+</body>
+</html>

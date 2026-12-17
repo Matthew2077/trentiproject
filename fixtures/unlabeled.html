@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Controlli non etichettati</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+    .row { margin: 1rem 0; }
+    input, select, button { font: inherit; padding: 0.35rem 0.5rem; }
+    .hint { color: #555; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Form con etichette mancanti</h1>
+  <p class="hint">
+    Alcuni controlli non hanno <code>label</code> né <code>aria-label</code>.
+    L’assistente non deve inventare nomi; può migliorare solo casi certi (es. testo precedente con id).
+  </p>
+
+  <form>
+    <div class="row">
+      <span id="email-hint">Indirizzo email</span>
+      <input type="email" name="email" placeholder="nome@esempio.it" />
+    </div>
+
+    <div class="row">
+      <input type="text" name="city" placeholder="Città" title="Città di residenza" />
+    </div>
+
+    <div class="row">
+      <input type="checkbox" name="terms" />
+      <span>Accetto i termini (testo non collegato con label)</span>
+    </div>
+
+    <div class="row">
+      <select name="country">
+        <option value="">—</option>
+        <option value="it">Italia</option>
+        <option value="ch">Svizzera</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <button type="button">Salva</button>
+      <div tabindex="0" onclick="alert('click')">Div cliccabile senza ruolo</div>
+    </div>
+  </form>
+</body>
+</html>

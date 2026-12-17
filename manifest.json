@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Browser Accessibility Assistant",
+  "version": "0.1.0",
+  "description": "Analizza il DOM e fornisce una rappresentazione semplificata e accessibile per screen reader.",
+  "permissions": ["activeTab", "scripting"],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "commands": {
+    "toggle-assistant": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+U",
+        "mac": "Command+Shift+U"
+      },
+      "description": "Attiva/disattiva Accessibility Assistant"
+    }
+  },
+  "action": {
+    "default_title": "Accessibility Assistant (Ctrl+Shift+U)"
+  }
+}

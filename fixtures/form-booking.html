@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prenotazione viaggio</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.5; }
+    header, footer { background: #0f3d2e; color: #fff; padding: 1rem 1.5rem; }
+    header a, footer a { color: #c4a35a; }
+    nav ul { display: flex; gap: 1rem; list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    main { padding: 1.5rem; max-width: 36rem; }
+    label { display: block; margin-top: 0.75rem; font-weight: 600; }
+    input, select, button { font: inherit; margin-top: 0.25rem; padding: 0.4rem 0.5rem; }
+    button { background: #0f3d2e; color: #fff; border: none; cursor: pointer; margin-top: 1rem; }
+    .error { color: #8b0000; margin-top: 1rem; }
+    .ok { color: #0f3d2e; margin-top: 1rem; }
+    aside { background: #f0f2ee; padding: 1rem 1.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <p>Agenzia Viaggi Demo</p>
+    <nav aria-label="Navigazione principale">
+      <ul>
+        <li><a href="#home">Home</a></li>
+        <li><a href="#offerte">Offerte</a></li>
+        <li><a href="#assistenza">Assistenza</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="home">
+    <h1>Prenotazione viaggio</h1>
+    <p>Compila il modulo per cercare collegamenti disponibili.</p>
+
+    <form id="search-form" aria-labelledby="form-title">
+      <h2 id="form-title">Ricerca viaggio</h2>
+
+      <label for="from">Stazione di partenza</label>
+      <input id="from" name="from" type="text" required autocomplete="off" />
+
+      <label for="to">Stazione di destinazione</label>
+      <input id="to" name="to" type="text" required />
+
+      <label for="depart">Data di partenza</label>
+      <input id="depart" name="depart" type="date" required />
+
+      <label for="return">Data di ritorno</label>
+      <input id="return" name="return" type="date" />
+
+      <label for="passengers">Numero passeggeri</label>
+      <select id="passengers" name="passengers">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+
+      <fieldset>
+        <legend>Preferenze</legend>
+        <label><input type="checkbox" name="direct" /> Solo diretti</label>
+        <label><input type="radio" name="class" value="standard" checked /> Standard</label>
+        <label><input type="radio" name="class" value="plus" /> Plus</label>
+      </fieldset>
+
+      <button type="submit">Cerca</button>
+      <button type="button" id="show-error">Simula errore</button>
+      <button type="button" id="show-ok">Simula conferma</button>
+    </form>
+
+    <div id="messages" aria-live="polite"></div>
+  </main>
+
+  <aside id="offerte">
+    <h2>Informazioni aggiuntive</h2>
+    <p>Le tariffe possono variare in base alla disponibilità.</p>
+    <a href="#assistenza">Contatta l’assistenza</a>
+  </aside>
+
+  <footer id="assistenza">
+    <p>Assistenza clienti – demo locale</p>
+  </footer>
+
+  <script>
+    document.getElementById("search-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const box = document.getElementById("messages");
+      box.innerHTML = '<p class="ok" role="status">Ricerca simulata: nessun invio reale.</p>';
+    });
+    document.getElementById("show-error").addEventListener("click", () => {
+      document.getElementById("messages").innerHTML =
+        '<p class="error" role="alert">Errore: selezionare stazione di partenza e destinazione.</p>';
+      document.getElementById("from").setAttribute("aria-invalid", "true");
+    });
+    document.getElementById("show-ok").addEventListener("click", () => {
+      document.getElementById("messages").innerHTML =
+        '<p class="ok" role="status">Prenotazione confermata (simulazione).</p>';
+      document.getElementById("from").removeAttribute("aria-invalid");
+    });
+  </script>
+</body>
+</html>

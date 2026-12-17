@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Menu e navigazione</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    header { background: #1a1a1a; color: #fff; padding: 0.75rem 1rem; }
+    button.menu-btn { font: inherit; background: #333; color: #fff; border: 1px solid #666; padding: 0.4rem 0.75rem; cursor: pointer; }
+    [role="menu"] { background: #222; border: 1px solid #555; list-style: none; margin: 0.25rem 0 0; padding: 0.25rem 0; width: 14rem; }
+    [role="menu"][hidden] { display: none; }
+    [role="menuitem"] { display: block; padding: 0.5rem 0.75rem; color: #fff; text-decoration: none; }
+    [role="menuitem"]:focus, [role="menuitem"]:hover { background: #0f3d2e; outline: none; }
+    main { padding: 1.5rem; }
+    .submenu { margin-left: 0.5rem; border-left: 2px solid #555; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Menu applicazioni">
+      <button
+        class="menu-btn"
+        id="menu-button"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="app-menu"
+      >
+        Menu principale
+      </button>
+      <ul id="app-menu" role="menu" aria-labelledby="menu-button" hidden>
+        <li role="none"><a role="menuitem" href="#dashboard">Dashboard</a></li>
+        <li role="none"><a role="menuitem" href="#profilo">Profilo</a></li>
+        <li role="none">
+          <button role="menuitem" id="sub-toggle" aria-haspopup="true" aria-expanded="false">
+            Impostazioni
+          </button>
+          <ul class="submenu" id="sub-menu" role="menu" hidden>
+            <li role="none"><a role="menuitem" href="#privacy">Privacy</a></li>
+            <li role="none"><a role="menuitem" href="#notifiche">Notifiche</a></li>
+          </ul>
+        </li>
+        <li role="none"><a role="menuitem" href="#esci">Esci</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Pagina con menu</h1>
+    <p>Apri il menu per far comparire le voci nel DOM (rimozione di <code>hidden</code>).</p>
+    <p id="dashboard">Sezione dashboard di esempio.</p>
+  </main>
+
+  <script>
+    const btn = document.getElementById("menu-button");
+    const menu = document.getElementById("app-menu");
+    const subBtn = document.getElementById("sub-toggle");
+    const sub = document.getElementById("sub-menu");
+
+    btn.addEventListener("click", () => {
+      const open = menu.hasAttribute("hidden");
+      if (open) {
+        menu.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+      } else {
+        menu.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+        sub.setAttribute("hidden", "");
+        subBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    subBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = sub.hasAttribute("hidden");
+      if (open) {
+        sub.removeAttribute("hidden");
+        subBtn.setAttribute("aria-expanded", "true");
+      } else {
+        sub.setAttribute("hidden", "");
+        subBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  </script>
+</body>
+</html>
