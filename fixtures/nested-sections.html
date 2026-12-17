@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chi siamo – sezioni annidate</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.5; }
+    header, footer { background: #0f3d2e; color: #fff; padding: 1rem 1.5rem; }
+    header a { color: #c4a35a; margin-right: 1rem; }
+    main { padding: 1.5rem; max-width: 40rem; }
+    section { margin: 1.5rem 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Navigazione principale">
+      <a href="#chi-siamo">Chi siamo</a>
+      <a href="#contatti">Contatti</a>
+      <a href="#scopri">Scopri di più</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Chi siamo</h1>
+    <p>Panoramica dell’organizzazione.</p>
+    <p><a href="#mission">Scopri di più</a></p>
+
+    <h2 id="mission">Mission</h2>
+    <p>La nostra mission è rendere il web più accessibile.</p>
+    <a href="#ambiente">Scopri di più</a>
+
+    <h2 id="ambiente">Ambiente e sicurezza</h2>
+    <p>Impegno per ambiente e sicurezza sul lavoro.</p>
+
+    <h2 id="sostenibilita">Sostenibilità</h2>
+    <p>Obiettivi di sostenibilità a medio termine.</p>
+
+    <h2 id="etica">Etica e compliance</h2>
+    <p>Codice etico e conformità normativa.</p>
+
+    <h2 id="comunicati">Comunicati stampa</h2>
+    <ul>
+      <li><a href="#c1">Comunicato marzo</a></li>
+      <li><a href="#c2">Comunicato giugno</a></li>
+    </ul>
+
+    <h1 id="contatti">Contatti</h1>
+    <p>Email: demo@example.com</p>
+    <a href="#chi-siamo">Scopri di più</a>
+  </main>
+
+  <footer>
+    <p>Piè di pagina demo</p>
+  </footer>
+</body>
+</html>

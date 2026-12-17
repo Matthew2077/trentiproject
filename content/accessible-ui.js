@@ -1,10 +1,13 @@
 /**
- * Builds and mounts the semantic accessible panel.
+ * Semantic accessible panel with progressive section disclosure.
  */
 (function (global) {
   const BAA = (global.BAA = global.BAA || {});
 
   const ROOT_ID = "baa-assistant-root";
+
+  /** @type {{ path: string[], focusTarget: string|null }} */
+  let viewState = { path: [], focusTarget: null };
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -12,6 +15,16 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function getNode(schema, sectionId) {
+    if (!sectionId) return null;
+    return schema.nodesById?.[sectionId] || schema.outline?.find((n) => n.id === sectionId) || null;
+  }
+
+  function getCurrentNode(schema) {
+    if (!viewState.path.length) return null;
+    return getNode(schema, viewState.path[viewState.path.length - 1]);
   }
 
   function formatState(item) {
@@ -62,7 +75,6 @@
       search: "ricerca",
       date: "data",
       time: "ora",
-      datetime_local: "data e ora",
       "datetime-local": "data e ora",
       month: "mese",
       week: "settimana",
@@ -111,10 +123,15 @@
         : "";
 
     const detailsId = `baa-details-${escapeHtml(item.id)}`;
+    const disambigId = item.disambiguator ? `baa-item-disambig-${escapeHtml(item.id)}` : "";
+    const disambig = item.disambiguator
+      ? `<p class="baa-meta" id="${disambigId}"><span class="baa-badge inferred">Omonimo</span> ${escapeHtml(item.disambiguator)}</p>`
+      : "";
 
     return `
       <article class="baa-item" data-certainty="${certainty}" data-element-id="${escapeHtml(item.id)}" data-section-id="${escapeHtml(sectionId)}" tabindex="-1">
-        <h3 id="baa-item-title-${escapeHtml(item.id)}">${escapeHtml(item.displayName)}</h3>
+        <h3 id="baa-item-title-${escapeHtml(item.id)}" ${disambigId ? `aria-describedby="${disambigId}"` : ""}>${escapeHtml(item.displayName)}</h3>
+        ${disambig}
         <p class="baa-meta">
           ${certaintyNote}
           <span class="baa-badge">${escapeHtml(item.categoryLabel || item.category)}</span>
@@ -149,31 +166,101 @@
     `;
   }
 
-  function renderSchema(schema, signals) {
-    const toc = schema.sections
-      .map(
-        (s, i) =>
-          `<li><a href="#baa-section-${escapeHtml(s.id)}">${i + 1}. ${escapeHtml(s.name)} (${s.items.length})</a></li>`
-      )
-      .join("");
+  function sectionSummary(node) {
+    const parts = [];
+    if (node.childCount) parts.push(`${node.childCount} sotto-sezioni`);
+    if (node.itemCount) parts.push(`${node.itemCount} elementi`);
+    if (!parts.length) parts.push("vuota");
+    return parts.join(", ");
+  }
 
-    const sectionsHtml = schema.sections
-      .map((section) => {
-        const items = section.items.map((item) => renderItem(item, section.id)).join("");
-        const sourceNote =
-          section.certainty === "inferred"
-            ? `<p class="baa-meta"><span class="baa-badge inferred">Sezione dedotta dal contesto</span></p>`
+  function renderSectionList(nodes, schema, heading) {
+    if (!nodes.length) {
+      return `<p class="baa-meta">Nessuna sezione in questo livello.</p>`;
+    }
+    const items = nodes
+      .map((node, i) => {
+        const disambig = node.disambiguator
+          ? `<span class="baa-section-disambig"> — ${escapeHtml(node.disambiguator)}</span>`
+          : "";
+        const inferred =
+          node.certainty === "inferred"
+            ? `<span class="baa-badge inferred">Dedotta</span> `
             : "";
         return `
-          <section class="baa-section" id="baa-section-${escapeHtml(section.id)}" aria-labelledby="baa-section-title-${escapeHtml(section.id)}">
-            <h2 id="baa-section-title-${escapeHtml(section.id)}">${escapeHtml(section.name)}</h2>
-            ${sourceNote}
-            ${items || "<p>Nessun elemento in questa sezione.</p>"}
-          </section>
+          <li>
+            <button type="button" class="baa-section-btn" data-action="open-section" data-section-id="${escapeHtml(node.id)}" id="baa-outline-${escapeHtml(node.id)}">
+              <span class="baa-section-btn-title">${i + 1}. ${escapeHtml(node.name)}</span>
+              ${disambig}
+              <span class="baa-section-btn-meta">${inferred}${escapeHtml(sectionSummary(node))}</span>
+            </button>
+          </li>
         `;
       })
       .join("");
 
+    return `
+      <nav class="baa-toc" aria-label="${escapeHtml(heading)}">
+        <h2>${escapeHtml(heading)}</h2>
+        <ol class="baa-section-list">${items}</ol>
+      </nav>
+    `;
+  }
+
+  function renderBreadcrumb(schema) {
+    if (!viewState.path.length) return "";
+    const crumbs = [`<button type="button" class="baa-crumb" data-action="go-root">Sezioni principali</button>`];
+    viewState.path.forEach((id, index) => {
+      const node = getNode(schema, id);
+      if (!node) return;
+      const isLast = index === viewState.path.length - 1;
+      if (isLast) {
+        crumbs.push(`<span class="baa-crumb-current" aria-current="page">${escapeHtml(node.name)}</span>`);
+      } else {
+        crumbs.push(
+          `<button type="button" class="baa-crumb" data-action="go-path" data-path-index="${index}">${escapeHtml(node.name)}</button>`
+        );
+      }
+    });
+    return `<nav class="baa-breadcrumb" aria-label="Percorso sezioni">${crumbs.join('<span class="baa-crumb-sep" aria-hidden="true"> / </span>')}</nav>`;
+  }
+
+  function renderSectionDetail(schema, node) {
+    const children = (node.childIds || [])
+      .map((id) => getNode(schema, id))
+      .filter(Boolean);
+
+    const childBlock = children.length
+      ? renderSectionList(children, schema, "Sotto-sezioni")
+      : "";
+
+    const contentItems = (node.items || []).filter((item) => !item.isVirtual || item.id === "baa-empty");
+    // Prefer showing child sections first; items of this node next
+    const itemsHtml = contentItems.map((item) => renderItem(item, node.id)).join("");
+
+    const jumpContainer =
+      node.containerElementId && schema.itemsById?.[node.containerElementId]
+        ? `<p class="baa-meta"><button type="button" data-action="jump" data-element-id="${escapeHtml(node.containerElementId)}">Vai all'inizio di questa sezione nella pagina</button></p>`
+        : "";
+
+    return `
+      <section class="baa-section" id="baa-section-${escapeHtml(node.id)}" aria-labelledby="baa-section-title-${escapeHtml(node.id)}" tabindex="-1">
+        <h2 id="baa-section-title-${escapeHtml(node.id)}">${escapeHtml(node.name)}</h2>
+        <p class="baa-meta">${escapeHtml(sectionSummary(node))}${node.disambiguator ? ` — ${escapeHtml(node.disambiguator)}` : ""}</p>
+        ${jumpContainer}
+        ${childBlock}
+        ${
+          itemsHtml
+            ? `<div class="baa-section-items"><h3 class="baa-items-heading">Elementi in questa sezione</h3>${itemsHtml}</div>`
+            : children.length
+              ? `<p class="baa-meta">Seleziona una sotto-sezione per vedere i contenuti.</p>`
+              : `<p class="baa-meta">Nessun elemento in questa sezione.</p>`
+        }
+      </section>
+    `;
+  }
+
+  function renderBody(schema, signals) {
     let updateNote = "";
     if (signals) {
       const parts = [];
@@ -186,6 +273,40 @@
       }
     }
 
+    const current = getCurrentNode(schema);
+    // If path points to a removed node after refresh, reset
+    if (viewState.path.length && !current) {
+      viewState.path = [];
+    }
+
+    const mainContent = current
+      ? renderSectionDetail(schema, current)
+      : renderSectionList(schema.outline || schema.sections || [], schema, "Sezioni principali");
+
+    return `
+      <div class="baa-intro">
+        <p>
+          Questa vista mostra prima le sezioni principali (${schema.sectionCount}).
+          Aprine una per vedere sotto-sezioni ed elementi (${schema.itemCount} in totale).
+          Non è una copia del sito.
+        </p>
+        <p>
+          Scorciatoia: Ctrl+Shift+U. Esc torna indietro di un livello o chiude.
+          Tab per muoverti, Invio per aprire una sezione.
+        </p>
+        ${updateNote}
+      </div>
+      ${renderBreadcrumb(schema)}
+      <div id="baa-view-root">
+        ${mainContent}
+      </div>
+      <p class="baa-footer-hint">
+        Le voci “dedotte” non sono certe al 100%. Gli omonimi restano tutti elencati, con contesto per distinguerli.
+      </p>
+    `;
+  }
+
+  function renderShell(schema, signals) {
     return `
       <div class="baa-backdrop" data-action="close-backdrop" aria-hidden="true"></div>
       <div class="baa-dialog" role="dialog" aria-modal="true" aria-labelledby="baa-dialog-title" aria-describedby="baa-dialog-desc" tabindex="-1">
@@ -195,51 +316,194 @@
         </header>
         <div class="baa-toolbar">
           <button type="button" data-action="refresh">Aggiorna analisi</button>
-          <button type="button" data-action="close">Chiudi (Esc)</button>
+          <button type="button" data-action="go-root" ${viewState.path.length ? "" : "hidden"}>Torna alle sezioni</button>
+          <button type="button" data-action="close">Chiudi</button>
         </div>
         <div class="baa-body">
-          <div class="baa-intro">
-            <p>
-              Questa vista organizza la pagina in ${schema.sectionCount} sezioni
-              e ${schema.itemCount} elementi. Non è una copia del sito:
-              serve a esplorare la struttura e a raggiungere gli elementi originali.
-            </p>
-            <p>
-              Scorciatoia: Ctrl+Shift+U (o Command+Shift+U) per aprire e chiudere.
-              Usa Tab per muoverti, Invio sui pulsanti per agire.
-            </p>
-            ${updateNote}
-          </div>
-          <nav class="baa-toc" aria-label="Sezioni della pagina">
-            <h2>Sezioni disponibili</h2>
-            <ol>${toc}</ol>
-          </nav>
-          ${sectionsHtml}
-          <p class="baa-footer-hint">
-            Le voci contrassegnate come “dedotte” non sono certe al 100%.
-            L'assistente non inventa etichette quando i dati mancano.
-          </p>
+          ${renderBody(schema, signals)}
         </div>
         <div class="baa-live" id="baa-live-region" role="status" aria-live="polite"></div>
       </div>
     `;
   }
 
+  function restoreFocus(root, schema) {
+    if (viewState.focusTarget === "section-title") {
+      const node = getCurrentNode(schema);
+      if (node) {
+        const el = root.querySelector(`#baa-section-title-${CSS.escape(node.id)}`);
+        const section = root.querySelector(`#baa-section-${CSS.escape(node.id)}`);
+        (section || el)?.focus?.();
+        el?.scrollIntoView?.({ block: "nearest" });
+        viewState.focusTarget = null;
+        return;
+      }
+    }
+    if (viewState.focusTarget === "outline") {
+      const first = root.querySelector(".baa-section-btn");
+      first?.focus();
+      viewState.focusTarget = null;
+      return;
+    }
+    if (viewState.focusTarget?.startsWith("outline:")) {
+      const id = viewState.focusTarget.slice("outline:".length);
+      const btn = root.querySelector(`#baa-outline-${CSS.escape(id)}`);
+      btn?.focus();
+      viewState.focusTarget = null;
+      return;
+    }
+    root.querySelector(".baa-dialog")?.focus();
+  }
+
+  function remountContent(root, schema, handlers, signals) {
+    const body = root.querySelector(".baa-body");
+    const toolbarBack = root.querySelector('[data-action="go-root"]');
+    if (toolbarBack) {
+      if (viewState.path.length) toolbarBack.removeAttribute("hidden");
+      else toolbarBack.setAttribute("hidden", "");
+    }
+    if (body) {
+      body.innerHTML = renderBody(schema, signals);
+    }
+    restoreFocus(root, schema);
+  }
+
+  function openSection(schema, sectionId, handlers, root, signals) {
+    const node = getNode(schema, sectionId);
+    if (!node) return;
+    viewState.path = [...viewState.path, sectionId];
+    viewState.focusTarget = "section-title";
+    remountContent(root, schema, handlers, signals);
+    announce(`Sezione aperta: ${node.name}. ${sectionSummary(node)}.`);
+  }
+
+  function goRoot(schema, handlers, root, signals) {
+    viewState.path = [];
+    viewState.focusTarget = "outline";
+    remountContent(root, schema, handlers, signals);
+    announce("Elenco sezioni principali.");
+  }
+
+  function goPathIndex(schema, index, handlers, root, signals) {
+    viewState.path = viewState.path.slice(0, index + 1);
+    viewState.focusTarget = "section-title";
+    remountContent(root, schema, handlers, signals);
+    const node = getCurrentNode(schema);
+    if (node) announce(`Sezione: ${node.name}.`);
+  }
+
+  function goBack(schema, handlers, root, signals) {
+    if (!viewState.path.length) return false;
+    const left = viewState.path[viewState.path.length - 1];
+    viewState.path = viewState.path.slice(0, -1);
+    viewState.focusTarget = left ? `outline:${left}` : "outline";
+    remountContent(root, schema, handlers, signals);
+    if (viewState.path.length) {
+      const node = getCurrentNode(schema);
+      announce(node ? `Tornato a: ${node.name}.` : "Livello precedente.");
+    } else {
+      announce("Elenco sezioni principali.");
+    }
+    return true;
+  }
+
+  function bindRootEvents(root, schema, handlers, signals) {
+    if (root._baaAbort) {
+      root._baaAbort.abort();
+    }
+    const ac = new AbortController();
+    root._baaAbort = ac;
+    const opts = { signal: ac.signal };
+
+    // Always read latest schema/handlers from root so refresh stays current.
+    root._baaSchema = schema;
+    root._baaHandlers = handlers;
+    root._baaSignals = signals;
+
+    root.addEventListener(
+      "click",
+      (event) => {
+        const target = event.target.closest("[data-action]");
+        if (!target || !root.contains(target)) return;
+        const s = root._baaSchema;
+        const h = root._baaHandlers;
+        const sig = root._baaSignals;
+
+        const action = target.getAttribute("data-action");
+        if (action === "close" || action === "close-backdrop") {
+          h.onClose?.();
+          return;
+        }
+        if (action === "refresh") {
+          h.onRefresh?.();
+          return;
+        }
+        if (action === "jump") {
+          h.onJump?.(target.getAttribute("data-element-id"));
+          return;
+        }
+        if (action === "open-section") {
+          openSection(s, target.getAttribute("data-section-id"), h, root, sig);
+          return;
+        }
+        if (action === "go-root") {
+          goRoot(s, h, root, sig);
+          return;
+        }
+        if (action === "go-path") {
+          const idx = Number(target.getAttribute("data-path-index"));
+          goPathIndex(s, idx, h, root, sig);
+          return;
+        }
+        if (action === "toggle-details") {
+          const detailsId = target.getAttribute("data-details-id");
+          const panel = root.querySelector(`#${CSS.escape(detailsId)}`);
+          if (!panel) return;
+          const open = panel.hasAttribute("hidden");
+          if (open) {
+            panel.removeAttribute("hidden");
+            target.setAttribute("aria-expanded", "true");
+            target.textContent = "Nascondi dettagli";
+          } else {
+            panel.setAttribute("hidden", "");
+            target.setAttribute("aria-expanded", "false");
+            target.textContent = "Mostra dettagli";
+          }
+        }
+      },
+      opts
+    );
+
+    root.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        const s = root._baaSchema;
+        const h = root._baaHandlers;
+        const sig = root._baaSignals;
+        if (goBack(s, h, root, sig)) return;
+        h.onClose?.();
+      },
+      opts
+    );
+  }
+
   function mount(schema, handlers, signals) {
     unmount();
+    viewState = { path: [], focusTarget: null };
     const root = document.createElement("div");
     root.id = ROOT_ID;
     root.setAttribute("data-baa", "true");
-    root.innerHTML = renderSchema(schema, signals);
+    root.innerHTML = renderShell(schema, signals);
     document.documentElement.appendChild(root);
-
-    const dialog = root.querySelector(".baa-dialog");
-    bindRootEvents(root, handlers);
-
-    if (dialog) {
-      dialog.focus();
-    }
-
+    // Store schema ref for re-bind after partial updates — handlers close over latest via main
+    root._baaSchema = schema;
+    root._baaHandlers = handlers;
+    root._baaSignals = signals;
+    bindRootEvents(root, schema, handlers, signals);
+    root.querySelector(".baa-dialog")?.focus();
     return root;
   }
 
@@ -248,73 +512,61 @@
     if (!root) {
       return mount(schema, handlers, signals);
     }
-    const live = root.querySelector("#baa-live-region");
-    const prevFocusId = document.activeElement?.getAttribute?.("data-element-id");
-    root.innerHTML = renderSchema(schema, signals);
-    bindRootEvents(root, handlers);
-    if (live) {
-      // re-query after rebuild
+
+    // Keep path if nodes still exist; otherwise trim
+    viewState.path = viewState.path.filter((id) => getNode(schema, id));
+    // Ensure path is contiguous from outline
+    const validPath = [];
+    for (const id of viewState.path) {
+      const node = getNode(schema, id);
+      if (!node) break;
+      if (validPath.length === 0) {
+        const inOutline = (schema.outline || []).some((n) => n.id === id);
+        if (!inOutline && node.parentId) {
+          // child without parents in path — rebuild from parent chain
+          break;
+        }
+        if (!inOutline) break;
+      } else {
+        const parent = getNode(schema, validPath[validPath.length - 1]);
+        if (!parent?.childIds?.includes(id)) break;
+      }
+      validPath.push(id);
     }
+    // If filter broke mid-way, try parent chain for last known
+    if (!validPath.length && viewState.path.length) {
+      viewState.path = [];
+    } else {
+      viewState.path = validPath;
+    }
+
+    const prevFocusId = document.activeElement?.id || null;
+    root.innerHTML = renderShell(schema, signals);
+    root._baaSchema = schema;
+    root._baaHandlers = handlers;
+    root._baaSignals = signals;
+    bindRootEvents(root, schema, handlers, signals);
+
     const liveNew = root.querySelector("#baa-live-region");
     if (liveNew) {
-      liveNew.textContent = `Analisi aggiornata: ${schema.sectionCount} sezioni, ${schema.itemCount} elementi.`;
+      liveNew.textContent = `Analisi aggiornata: ${schema.sectionCount} sezioni principali, ${schema.itemCount} elementi.`;
     }
+
     if (prevFocusId) {
-      const again = root.querySelector(`[data-element-id="${CSS.escape(prevFocusId)}"]`);
-      if (again) again.focus();
-    } else {
-      root.querySelector(".baa-dialog")?.focus();
+      const again = root.querySelector(`#${CSS.escape(prevFocusId)}`);
+      if (again) {
+        again.focus();
+        return root;
+      }
     }
+    restoreFocus(root, schema);
     return root;
-  }
-
-  function bindRootEvents(root, handlers) {
-    root.addEventListener("click", (event) => {
-      const target = event.target.closest("[data-action]");
-      if (!target || !root.contains(target)) return;
-
-      const action = target.getAttribute("data-action");
-      if (action === "close" || action === "close-backdrop") {
-        handlers.onClose?.();
-        return;
-      }
-      if (action === "refresh") {
-        handlers.onRefresh?.();
-        return;
-      }
-      if (action === "jump") {
-        const id = target.getAttribute("data-element-id");
-        handlers.onJump?.(id);
-        return;
-      }
-      if (action === "toggle-details") {
-        const detailsId = target.getAttribute("data-details-id");
-        const panel = root.querySelector(`#${CSS.escape(detailsId)}`);
-        if (!panel) return;
-        const open = panel.hasAttribute("hidden");
-        if (open) {
-          panel.removeAttribute("hidden");
-          target.setAttribute("aria-expanded", "true");
-          target.textContent = "Nascondi dettagli";
-        } else {
-          panel.setAttribute("hidden", "");
-          target.setAttribute("aria-expanded", "false");
-          target.textContent = "Mostra dettagli";
-        }
-      }
-    });
-
-    root.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        handlers.onClose?.();
-      }
-    });
   }
 
   function unmount() {
     const root = document.getElementById(ROOT_ID);
     if (root) root.remove();
+    viewState = { path: [], focusTarget: null };
   }
 
   function isMounted() {
@@ -331,12 +583,17 @@
     }
   }
 
+  function getViewState() {
+    return { ...viewState, path: [...viewState.path] };
+  }
+
   BAA.ui = {
     mount,
     update,
     unmount,
     isMounted,
     announce,
+    getViewState,
     ROOT_ID,
   };
 })(globalThis);

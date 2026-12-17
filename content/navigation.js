@@ -89,19 +89,31 @@
         }
       }
 
-      // Arrow keys move between item articles
+      // Arrow keys move between section buttons or item articles
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const sectionBtns = Array.from(root.querySelectorAll(".baa-section-btn"));
         const items = Array.from(root.querySelectorAll(".baa-item"));
-        if (!items.length) return;
-        const currentArticle = document.activeElement?.closest?.(".baa-item");
-        let index = currentArticle ? items.indexOf(currentArticle) : -1;
+        const list = sectionBtns.length ? sectionBtns : items;
+        if (!list.length) return;
+
+        let index = list.indexOf(document.activeElement);
+        if (index < 0) {
+          const wrap = document.activeElement?.closest?.(".baa-item");
+          index = wrap ? items.indexOf(wrap) : -1;
+          if (index >= 0 && !sectionBtns.length) {
+            // using items list
+          } else if (sectionBtns.length) {
+            index = -1;
+          }
+        }
+
         if (event.key === "ArrowDown") {
-          index = Math.min(items.length - 1, index + 1);
+          index = Math.min(list.length - 1, index + 1);
         } else {
           index = Math.max(0, index <= 0 ? 0 : index - 1);
         }
         event.preventDefault();
-        items[index].focus();
+        list[index].focus();
       }
     }
 

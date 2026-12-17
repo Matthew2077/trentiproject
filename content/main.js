@@ -67,7 +67,7 @@
     detachNav = BAA.navigation.attachKeyboardNavigation(root);
     BAA.observe.start(onDomChange);
     BAA.ui.announce(
-      `Assistente attivato. Pagina: ${next.pageTitle}. ${next.sectionCount} sezioni disponibili.`
+      `Assistente attivato. Pagina: ${next.pageTitle}. ${next.sectionCount} sezioni principali. Apri una sezione per i dettagli.`
     );
   }
 

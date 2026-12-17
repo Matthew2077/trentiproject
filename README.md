@@ -34,11 +34,12 @@ Poi apri `http://localhost:8080/`.
 
 1. Apri una pagina web.
 2. Premi `Ctrl+Shift+U` per attivare l’assistente.
-3. Esplora sezioni e elementi nel pannello (Tab, frecce, link del sommario).
-4. Su ogni elemento puoi:
+3. Esplora l’elenco delle **sezioni principali**, poi aprine una per sotto-sezioni ed elementi.
+4. **Esc** torna al livello precedente; dalla radice Esc (o Chiudi) disattiva l’assistente.
+5. Su ogni elemento puoi:
    - **Mostra dettagli** (tipo, nome accessibile, relazioni, certezza)
    - **Vai all'elemento nella pagina** (focus e scroll sull’originale)
-5. Premi di nuovo `Ctrl+Shift+U` (o Esc / Chiudi) per disattivare.
+6. Premi di nuovo `Ctrl+Shift+U` per disattivare.
 
 Alla disattivazione vengono ripristinate tutte le modifiche ARIA applicate dall’estensione.
 
@@ -77,9 +78,10 @@ Gli script content sono caricati in ordine nello **isolated world** (senza bundl
 |------|----------------|
 | Categorie | Intestazioni, landmark, menu, link, pulsanti, input, select, checkbox/radio, form, messaggi, informativi |
 | Certezza | `certain` vs `inferred`; niente invenzione di etichette assenti |
-| Schema | Raggruppamento per landmark / form / heading |
-| UI | Dialog semantico, sommario sezioni, dettagli elemento |
-| Navigazione | Tab, frecce tra item, jump all’originale |
+| Schema | Outline a gerarchia (heading-first): sezioni principali e sotto-sezioni |
+| UI | Dialog con progressive disclosure: prima le sezioni, poi i contenuti |
+| Omonimi | Annotati con contesto (sezione, tipo, indice); mai eliminati solo per nome uguale |
+| Navigazione | Tab, frecce, Esc per tornare indietro, jump all’originale |
 | Dinamico | Nuovi nodi, menu expand, alert/status, aggiornamenti |
 | Enhance | Solo nomi accessibili mancanti con fonte certa; reversibile |
 
