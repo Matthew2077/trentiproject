@@ -130,8 +130,56 @@
     return true;
   }
 
+  /**
+   * Activate a disclosure control on the page (menu / expanded panel).
+   * Uses a real click so site handlers run; does not submit forms.
+   */
+  function activateDisclosure(elementId, options = {}) {
+    const { hidePanel = true } = options;
+    const el = BAA.acquire.resolveElement(elementId);
+    if (!el) {
+      BAA.ui.announce("Controllo non più presente nella pagina.");
+      return false;
+    }
+
+    if (el.tagName === "INPUT" && (el.type === "submit" || el.type === "image")) {
+      BAA.ui.announce("Azione non eseguita: controllo di invio form.");
+      return false;
+    }
+
+    BAA.enhance.ensureFocusable(el);
+
+    if (hidePanel && BAA.ui.isMounted()) {
+      const root = document.getElementById(BAA.ui.ROOT_ID);
+      if (root) {
+        root.style.display = "none";
+        root.setAttribute("aria-hidden", "true");
+      }
+    }
+
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      // ignore
+    }
+
+    // Prefer click — covers most site menu frameworks.
+    try {
+      el.click();
+    } catch {
+      el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+    }
+
+    BAA.ui.announce(
+      "Menu o pannello attivato sulla pagina. Premi Ctrl+Shift+U per riaprire l'assistente e vedere l'aggiornamento."
+    );
+    return true;
+  }
+
   BAA.navigation = {
     jumpToElement,
+    activateDisclosure,
     attachKeyboardNavigation,
     showPanelAgain,
   };

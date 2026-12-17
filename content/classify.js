@@ -80,6 +80,10 @@
     ) {
       category = CATEGORIES.MENU;
       reason = "menu ARIA";
+    } else if (snapshot.disclosure && (role === "button" || tag === "button" || tag === "summary" || role === "menuitem")) {
+      category = CATEGORIES.MENU;
+      reason = "pulsante/voce che apre un menu o pannello";
+      certainty = snapshot.attributes["aria-haspopup"] || snapshot.attributes["aria-controls"] ? "certain" : "inferred";
     } else if (LANDMARK_ROLES.has(role) || ["header", "nav", "main", "aside", "footer", "section"].includes(tag)) {
       category = CATEGORIES.LANDMARK;
       reason = "landmark";
@@ -89,10 +93,15 @@
     } else if (
       role === "button" ||
       tag === "button" ||
+      tag === "summary" ||
       (tag === "input" && ["button", "submit", "reset", "image"].includes(type))
     ) {
       category = CATEGORIES.BUTTON;
       reason = "button";
+      if (snapshot.disclosure) {
+        category = CATEGORIES.MENU;
+        reason = "controllo con aria-expanded/haspopup";
+      }
     } else if (role === "checkbox" || (tag === "input" && type === "checkbox")) {
       category = CATEGORIES.CHECKBOX;
       reason = "checkbox";
@@ -146,10 +155,17 @@
       // Keep category certain but flag name separately — already on snapshot
     }
 
-    const displayName =
-      snapshot.accessibleName ||
-      snapshot.visibleText ||
-      (category !== CATEGORIES.UNKNOWN ? `(${categoryLabel(category)} senza nome)` : "(senza nome)");
+    const nameStatus = snapshot.nameStatus || (snapshot.accessibleName ? "present" : "missing");
+    let displayName = snapshot.accessibleName || "";
+    if (!displayName && snapshot.visibleText && nameStatus !== "missing") {
+      displayName = snapshot.visibleText;
+    }
+    if (!displayName) {
+      displayName =
+        category !== CATEGORIES.UNKNOWN
+          ? `(${categoryLabel(category)} senza nome accessibile)`
+          : "(elemento senza nome accessibile)";
+    }
 
     return {
       ...snapshot,
@@ -157,7 +173,9 @@
       categoryLabel: categoryLabel(category),
       classificationCertainty: certainty,
       classificationReason: reason,
+      nameStatus,
       displayName,
+      nameMissing: nameStatus === "missing" && !snapshot.accessibleName,
     };
   }
 

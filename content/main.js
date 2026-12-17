@@ -42,6 +42,9 @@
       onJump: (elementId) => {
         BAA.navigation.jumpToElement(elementId, { hidePanel: true });
       },
+      onActivateDisclosure: (elementId) => {
+        BAA.navigation.activateDisclosure(elementId, { hidePanel: true });
+      },
     };
   }
 

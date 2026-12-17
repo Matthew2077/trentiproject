@@ -33,13 +33,44 @@
     if (s.disabled) parts.push("disabilitato");
     if (s.readOnly) parts.push("sola lettura");
     if (s.required) parts.push("obbligatorio");
-    if (typeof s.checked === "boolean") parts.push(s.checked ? "selezionato" : "non selezionato");
-    if (typeof s.expanded === "boolean") parts.push(s.expanded ? "espanso" : "compresso");
+    if (s.checked === "mixed") parts.push("stato misto");
+    else if (typeof s.checked === "boolean") parts.push(s.checked ? "selezionato" : "non selezionato");
+    if (typeof s.selected === "boolean") parts.push(s.selected ? "selezionato nell’elenco" : "non selezionato nell’elenco");
+    if (typeof s.pressed === "boolean") parts.push(s.pressed ? "premuto" : "non premuto");
+    if (typeof s.expanded === "boolean") parts.push(s.expanded ? "espanso / aperto" : "compresso / chiuso");
+    if (s.hasPopup) parts.push(`apre un popup (${s.hasPopup === "true" ? "menu" : s.hasPopup})`);
     if (s.invalid) parts.push("non valido / errore");
+    if (s.busy) parts.push("occupato / in caricamento");
+    if (s.hidden) parts.push("nascosto nel DOM o via CSS");
     if (s.value != null && s.value !== "" && item.category === "input") {
       parts.push(`valore attuale: ${s.value}`);
     }
-    return parts.length ? parts.join(", ") : "nessuno stato particolare";
+    if (item.disclosure) {
+      const p = item.disclosure.popupPresence;
+      if (p === "hidden-in-dom") parts.push("contenuto del menu presente ma nascosto");
+      if (p === "absent") parts.push("contenuto del menu non ancora nel DOM");
+      if (p === "visible") parts.push("contenuto del menu visibile");
+      if (p === "unreferenced") parts.push("menu senza aria-controls (struttura non collegata)");
+    }
+    return parts.length ? parts.join("; ") : "nessuno stato particolare rilevato";
+  }
+
+  function formatMenuTree(items, indent) {
+    if (!items || !items.length) return "";
+    const pad = "  ".repeat(indent);
+    return items
+      .map((m) => {
+        let line = `${pad}- ${m.name || "(senza nome)"} (${m.role || "voce"}`;
+        if (m.expanded === true) line += ", aperto";
+        if (m.expanded === false) line += ", chiuso";
+        if (m.nameStatus === "missing") line += ", nome assente";
+        line += ")";
+        if (m.submenu && m.submenu.length) {
+          line += "\n" + formatMenuTree(m.submenu, indent + 1);
+        }
+        return line;
+      })
+      .join("\n");
   }
 
   function formatOptions(item) {
@@ -54,9 +85,49 @@
         .join("; ");
     }
     if (item.menuItems && item.menuItems.length) {
-      return item.menuItems.map((m) => m.name || "(voce)").join("; ");
+      return formatMenuTree(item.menuItems, 0);
+    }
+    if (item.disclosure?.targets?.length) {
+      const trees = item.disclosure.targets
+        .filter((t) => t.menuTree && t.menuTree.length)
+        .map((t) => {
+          const head = `Pannello «${t.name || t.id || "senza nome"}» (${t.presence}):`;
+          return head + "\n" + formatMenuTree(t.menuTree, 0);
+        });
+      if (trees.length) return trees.join("\n");
     }
     return null;
+  }
+
+  function formatRelations(item) {
+    const r = item.relations;
+    if (!r) return "nessuna relazione ARIA rilevata";
+    const parts = [];
+    if (r.describedBy) parts.push(`descritto da: ${r.describedBy}`);
+    if (r.controls && r.controls.length) {
+      parts.push(
+        "controlla: " +
+          r.controls
+            .map((t) => {
+              const name = t.name || t.id || "(bersaglio)";
+              return `${name} [${t.presence}${t.presenceReason ? `, ${t.presenceReason}` : ""}]`;
+            })
+            .join("; ")
+      );
+    }
+    if (r.controlledBy && r.controlledBy.length) {
+      parts.push(
+        "controllato da: " +
+          r.controlledBy.map((c) => c.name || c.sessionId || "(controllo)").join("; ")
+      );
+    }
+    if (r.owns && r.owns.length) {
+      parts.push("possiede: " + r.owns.map((t) => t.name || t.id).join("; "));
+    }
+    if (r.labelledBy && r.labelledBy.length) {
+      parts.push("etichettato da: " + r.labelledBy.map((t) => t.name || t.id).join("; "));
+    }
+    return parts.length ? parts.join(". ") : "nessuna relazione ARIA rilevata";
   }
 
   function inputTypeDescription(item) {
@@ -95,11 +166,34 @@
         ? `<span class="baa-badge inferred">Informazione dedotta</span>`
         : `<span class="baa-badge">Informazione certa</span>`;
 
+    const nameBadge =
+      item.nameStatus === "missing" || item.nameMissing
+        ? `<span class="baa-badge inferred">Nome accessibile non determinabile</span>`
+        : item.nameStatus === "inferred"
+          ? `<span class="baa-badge inferred">Nome dedotto dal contesto</span>`
+          : "";
+
     const optionsText = formatOptions(item);
-    const optionsBlock = optionsText
-      ? `<p class="baa-meta"><strong>Opzioni disponibili nel DOM:</strong> ${escapeHtml(optionsText)}</p>`
-      : item.category === "select" || item.category === "menu"
-        ? `<p class="baa-meta"><strong>Opzioni:</strong> non presenti nel DOM (menu o lista probabilmente chiusi).</p>`
+    let optionsBlock = "";
+    if (optionsText) {
+      optionsBlock = `<div class="baa-meta"><strong>Struttura menu / opzioni nel DOM:</strong><pre class="baa-pre">${escapeHtml(optionsText)}</pre></div>`;
+    } else if (item.disclosure) {
+      const p = item.disclosure.popupPresence;
+      if (p === "absent") {
+        optionsBlock = `<p class="baa-meta"><strong>Menu collegato:</strong> non presente nel DOM (probabile caricamento dopo l’apertura). Usa «Apri menu» poi riapri l’assistente.</p>`;
+      } else if (p === "hidden-in-dom") {
+        optionsBlock = `<p class="baa-meta"><strong>Menu collegato:</strong> presente ma nascosto. Usa «Apri menu» per mostrarlo sulla pagina.</p>`;
+      } else if (p === "unreferenced") {
+        optionsBlock = `<p class="baa-meta"><strong>Menu:</strong> controllo espandibile senza aria-controls; la struttura figlia non è collegata in modo leggibile.</p>`;
+      }
+    } else if (item.category === "select" || item.category === "menu") {
+      optionsBlock = `<p class="baa-meta"><strong>Opzioni:</strong> non presenti o non raggiungibili nel DOM in questo momento.</p>`;
+    }
+
+    const relationsSummary = formatRelations(item);
+    const relationsBlock =
+      relationsSummary !== "nessuna relazione ARIA rilevata"
+        ? `<p class="baa-meta"><strong>Relazioni:</strong> ${escapeHtml(relationsSummary)}</p>`
         : "";
 
     const formBlock =
@@ -128,23 +222,37 @@
       ? `<p class="baa-meta" id="${disambigId}"><span class="baa-badge inferred">Omonimo</span> ${escapeHtml(item.disambiguator)}</p>`
       : "";
 
+    const openLabel =
+      item.disclosure && item.disclosure.expanded === true ? "Chiudi / attiva di nuovo il menu" : "Apri menu sulla pagina";
+    const disclosureBtn = item.disclosure?.canActivate
+      ? `<button type="button" data-action="activate-disclosure" data-element-id="${escapeHtml(item.id)}">${escapeHtml(openLabel)}</button>`
+      : "";
+
+    const nameDetail =
+      item.nameStatus === "missing"
+        ? "non determinabile dal DOM (nessuna etichetta, aria-label, testo o contesto certo)"
+        : `${item.accessibleName || "(assente)"}${item.nameSource ? ` — fonte: ${item.nameSource}` : ""} (${item.nameCertainty || ""})`;
+
     return `
       <article class="baa-item" data-certainty="${certainty}" data-element-id="${escapeHtml(item.id)}" data-section-id="${escapeHtml(sectionId)}" tabindex="-1">
         <h3 id="baa-item-title-${escapeHtml(item.id)}" ${disambigId ? `aria-describedby="${disambigId}"` : ""}>${escapeHtml(item.displayName)}</h3>
         ${disambig}
         <p class="baa-meta">
           ${certaintyNote}
+          ${nameBadge}
           <span class="baa-badge">${escapeHtml(item.categoryLabel || item.category)}</span>
         </p>
         <p class="baa-meta"><strong>Stato:</strong> ${escapeHtml(formatState(item))}</p>
         ${headingExtra}
         ${typeExtra}
         ${formBlock}
+        ${relationsBlock}
         ${optionsBlock}
         <div class="baa-item-actions">
           <button type="button" data-action="jump" data-element-id="${escapeHtml(item.id)}">
             Vai all'elemento nella pagina
           </button>
+          ${disclosureBtn}
           <button type="button" class="secondary" data-action="toggle-details" data-details-id="${detailsId}" aria-expanded="false" aria-controls="${detailsId}">
             Mostra dettagli
           </button>
@@ -152,14 +260,11 @@
         <div class="baa-details" id="${detailsId}" hidden>
           <dl>
             <dt>Tipologia</dt><dd>${escapeHtml(item.categoryLabel)} (${escapeHtml(item.tagName)}${item.role ? `, ruolo ${escapeHtml(item.role)}` : ""})</dd>
-            <dt>Nome accessibile</dt><dd>${escapeHtml(item.accessibleName || "(assente)")}${item.nameSource ? ` — fonte: ${escapeHtml(item.nameSource)}` : ""}</dd>
+            <dt>Nome accessibile</dt><dd>${escapeHtml(nameDetail)}</dd>
             <dt>Testo visibile</dt><dd>${escapeHtml(item.visibleText || "(nessuno)")}</dd>
             <dt>Classificazione</dt><dd>${escapeHtml(item.classificationReason || "")} (${escapeHtml(item.classificationCertainty || "")})</dd>
-            <dt>Relazioni</dt><dd>${escapeHtml(
-              item.relations && Object.keys(item.relations).length
-                ? JSON.stringify(item.relations)
-                : "nessuna rilevata"
-            )}</dd>
+            <dt>Stato (dettaglio)</dt><dd>${escapeHtml(formatState(item))}</dd>
+            <dt>Relazioni</dt><dd>${escapeHtml(formatRelations(item))}</dd>
           </dl>
         </div>
       </article>
@@ -440,6 +545,10 @@
         }
         if (action === "jump") {
           h.onJump?.(target.getAttribute("data-element-id"));
+          return;
+        }
+        if (action === "activate-disclosure") {
+          h.onActivateDisclosure?.(target.getAttribute("data-element-id"));
           return;
         }
         if (action === "open-section") {

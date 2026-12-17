@@ -82,14 +82,19 @@ Gli script content sono caricati in ordine nello **isolated world** (senza bundl
 | UI | Dialog con progressive disclosure: prima le sezioni, poi i contenuti |
 | Omonimi | Annotati con contesto (sezione, tipo, indice); mai eliminati solo per nome uguale |
 | Navigazione | Tab, frecce, Esc per tornare indietro, jump all’originale |
-| Dinamico | Nuovi nodi, menu expand, alert/status, aggiornamenti |
+| Menu | Trigger con `aria-expanded`/`haspopup`/`controls`, albero voci anche se nascosto, azione «Apri menu» |
+| Dinamico | Distinzione hidden-in-DOM / assente / visibile; MutationObserver; riaprire l’assistente dopo l’apertura |
+| Nomi | Contestuali certi o dedotti; badge se non determinabili (nessuna invenzione) |
+| Stato / Relazioni | Expanded, popup, disabled, ecc.; relazioni ARIA in linguaggio leggibile |
 | Enhance | Solo nomi accessibili mancanti con fonte certa; reversibile |
 
 ## Limitazioni conosciute
 
 - **Accessible Name** semplificato: non replica l’algoritmo AccName completo del browser.
 - **Shadow DOM** e **iframe cross-origin** non sono analizzati (solo light DOM del documento top; iframe same-origin non attraversati in questo prototipo).
-- **Menu chiusi** (`hidden` / non nel DOM): le opzioni compaiono solo se presenti e non nascoste.
+- **Menu senza ARIA**: se il sito usa solo classi CSS senza `aria-expanded`/`aria-controls`, il collegamento trigger→menu può restare incompleto (`unreferenced`).
+- **Menu assenti dal DOM**: «Apri menu» attiva il controllo; per vedere le nuove voci riapri l’assistente (o attendi l’aggiornamento dell’observer se il pannello resta aperto).
+- **Apri menu** esegue un click reale sul controllo (necessario sui siti reali); non invia form di tipo submit.
 - **Pagine speciali** (`chrome://`, Web Store, ecc.): non scriptabili.
 - **SPA** con ristrutturazioni massive: l’observer riesegue un’analisi completa debounced (non un diff granulare per ogni nodo).
 - **Scorciatoia** può confliggere con OS/browser.

@@ -203,6 +203,17 @@
   font-size: 1rem;
 }
 
+#baa-assistant-root .baa-pre {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.65rem;
+  background: #f0f2ee;
+  border: 1px solid #c5ccc0;
+  font-family: ui-monospace, "Cascadia Code", "Liberation Mono", monospace;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 #baa-assistant-root .baa-section {
   margin: 0 0 1.5rem;
   padding: 0;

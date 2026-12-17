@@ -57,12 +57,11 @@
           return { name: (prev.textContent || "").trim(), reason: "label-sibling" };
         }
         if (
-          (prev.tagName === "SPAN" || prev.tagName === "STRONG" || prev.tagName === "B") &&
+          (prev.tagName === "SPAN" || prev.tagName === "STRONG" || prev.tagName === "B" || prev.tagName === "P") &&
           prev.id &&
           (prev.textContent || "").trim() &&
           !prev.querySelector("input,select,textarea,button,a")
         ) {
-          // Only use if short label-like text
           const text = (prev.textContent || "").trim().replace(/\s+/g, " ");
           if (text.length > 0 && text.length <= 80) {
             return { name: null, labelledBy: prev.id, reason: "prev-text-id" };
@@ -71,7 +70,16 @@
       }
     }
 
-    // placeholder is weaker — do not promote automatically (inferred only)
+    // Inner img[alt] on icon-only button/link — certain if alt non-empty
+    if (el.tagName === "BUTTON" || el.tagName === "A" || el.getAttribute("role") === "button") {
+      const img = el.querySelector("img[alt]");
+      const alt = img?.getAttribute("alt")?.trim();
+      if (alt) {
+        return { name: alt, reason: "inner-img-alt" };
+      }
+    }
+
+    // placeholder / title are weaker — do not promote to aria-label automatically
     return null;
   }
 

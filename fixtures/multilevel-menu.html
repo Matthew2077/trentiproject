@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Menu multilivello dinamico</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; }
+    header { background: #1a1a1a; color: #fff; padding: 0.75rem 1rem; }
+    .bar { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    button.top {
+      font: inherit; background: #333; color: #fff; border: 1px solid #666;
+      padding: 0.45rem 0.75rem; cursor: pointer;
+    }
+    [role="menu"] {
+      position: absolute; background: #222; border: 1px solid #555;
+      list-style: none; margin: 0.25rem 0 0; padding: 0.25rem 0; min-width: 12rem; z-index: 5;
+    }
+    [role="menu"][hidden] { display: none !important; }
+    [role="menuitem"] {
+      display: block; width: 100%; text-align: left; font: inherit;
+      padding: 0.45rem 0.75rem; color: #fff; background: transparent; border: none; cursor: pointer;
+      text-decoration: none;
+    }
+    [role="menuitem"]:hover, [role="menuitem"]:focus { background: #0f3d2e; outline: none; }
+    .wrap { position: relative; display: inline-block; }
+    main { padding: 1.5rem; max-width: 40rem; }
+    .note { color: #444; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="bar" aria-label="Navigazione Treni Demo">
+      <div class="wrap">
+        <button
+          class="top"
+          id="btn-acquista"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="menu-acquista"
+        >
+          Acquista
+        </button>
+        <ul id="menu-acquista" role="menu" aria-labelledby="btn-acquista" hidden>
+          <li role="none"><a role="menuitem" href="#biglietti">Biglietti</a></li>
+          <li role="none"><a role="menuitem" href="#abbonamenti">Abbonamenti</a></li>
+          <li role="none">
+            <button
+              role="menuitem"
+              id="btn-offerte"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="menu-offerte"
+            >
+              Offerte
+            </button>
+            <ul id="menu-offerte" role="menu" aria-labelledby="btn-offerte" hidden>
+              <li role="none"><a role="menuitem" href="#weekend">Weekend</a></li>
+              <li role="none"><a role="menuitem" href="#family">Family</a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+
+      <div class="wrap">
+        <button
+          class="top"
+          id="btn-info"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="menu-info"
+        >
+          Informazioni
+        </button>
+        <!-- Menu assente finché non si apre la prima volta -->
+      </div>
+
+      <button class="top" id="icon-only" aria-expanded="false" aria-controls="menu-icon" aria-haspopup="true">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect fill='%23fff' width='16' height='16'/%3E%3C/svg%3E" alt="Account" width="16" height="16" />
+      </button>
+      <ul id="menu-icon" role="menu" hidden>
+        <li role="none"><a role="menuitem" href="#profilo">Profilo</a></li>
+        <li role="none"><a role="menuitem" href="#esci">Esci</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Demo menu multilivello</h1>
+    <p class="note">
+      «Acquista» ha un sottomenu nascosto nel DOM. «Informazioni» crea il menu solo al primo click.
+      Usa l’assistente: Apri menu, poi Ctrl+Shift+U di nuovo per vedere l’aggiornamento.
+    </p>
+    <h2 id="biglietti">Biglietti</h2>
+    <p>Contenuto di esempio.</p>
+  </main>
+
+  <script>
+    function toggleMenu(btn, menu) {
+      const open = menu.hasAttribute("hidden");
+      document.querySelectorAll('[role="menu"]').forEach((m) => {
+        if (m !== menu && !menu.contains(m)) {
+          m.setAttribute("hidden", "");
+        }
+      });
+      document.querySelectorAll("[aria-expanded]").forEach((b) => {
+        if (b !== btn) b.setAttribute("aria-expanded", "false");
+      });
+      if (open) {
+        menu.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+      } else {
+        menu.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+        const nested = menu.querySelectorAll('[role="menu"]');
+        nested.forEach((n) => n.setAttribute("hidden", ""));
+        menu.querySelectorAll("[aria-expanded]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+      }
+    }
+
+    document.getElementById("btn-acquista").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu(e.currentTarget, document.getElementById("menu-acquista"));
+    });
+
+    document.getElementById("btn-offerte").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu(e.currentTarget, document.getElementById("menu-offerte"));
+    });
+
+    document.getElementById("btn-info").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const btn = e.currentTarget;
+      let menu = document.getElementById("menu-info");
+      if (!menu) {
+        menu = document.createElement("ul");
+        menu.id = "menu-info";
+        menu.setAttribute("role", "menu");
+        menu.setAttribute("aria-labelledby", "btn-info");
+        menu.innerHTML =
+          '<li role="none"><a role="menuitem" href="#orari">Orari</a></li>' +
+          '<li role="none"><a role="menuitem" href="#stazioni">Stazioni</a></li>' +
+          '<li role="none"><a role="menuitem" href="#assistenza">Assistenza</a></li>';
+        btn.parentElement.appendChild(menu);
+        btn.setAttribute("aria-controls", "menu-info");
+      }
+      toggleMenu(btn, menu);
+    });
+
+    document.getElementById("icon-only").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu(e.currentTarget, document.getElementById("menu-icon"));
+    });
+  </script>
+</body>
+</html>
